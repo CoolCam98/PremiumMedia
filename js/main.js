@@ -290,7 +290,43 @@
   };
 
   onReady(() => {
+  // Mobile: slide the fixed header out of the way while scrolling down or
+  // typing in a form field, and bring it back when scrolling up.
+  const initHeaderAutoHide = () => {
+    const header = document.querySelector(".site-header");
+    if (!header) return;
+    const mq = window.matchMedia("(max-width: 820px)");
+    let lastY = window.scrollY;
+    let ticking = false;
+
+    const show = () => header.classList.remove("site-header--hidden");
+    const hide = () => {
+      if (document.body.classList.contains("menu-open")) return;
+      header.classList.add("site-header--hidden");
+    };
+
+    window.addEventListener("scroll", () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const y = window.scrollY;
+        if (!mq.matches || y < 120) show();
+        else if (y > lastY + 6) hide();
+        else if (y < lastY - 6) show();
+        lastY = y;
+        ticking = false;
+      });
+    }, { passive: true });
+
+    document.addEventListener("focusin", (e) => {
+      if (mq.matches && e.target.matches("input, select, textarea")) hide();
+    });
+    header.addEventListener("focusin", show);
+    mq.addEventListener("change", show);
+  };
+
   initMobileNav();
+  initHeaderAutoHide();
   initActiveNav();
   initNavDropdowns();
   initLightbox();
